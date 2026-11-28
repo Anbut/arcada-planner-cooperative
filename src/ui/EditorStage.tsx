@@ -718,6 +718,11 @@ export function EditorStage() {
         {/* Room area labels — drawn above furniture so they stay readable */}
         {labelsVisible && rooms.map(r => <RoomLabel key={'lbl' + r.key} x={r.label.x} y={r.label.y} area={r.area} scale={scale} />)}
 
+        {/* Live length of the wall being drawn */}
+        {startNode && previewPt && dist(startNode.x, startNode.y, previewPt.x, previewPt.y) > 1 && (
+          <WallLengthLabel ax={startNode.x} ay={startNode.y} bx={previewPt.x} by={previewPt.y} scale={scale} />
+        )}
+
         {/* Selection handles */}
         {selectedItem && <SelectionHandles item={selectedItem} scale={scale} />}
 
@@ -743,6 +748,29 @@ function RoomLabel({ x, y, area, scale }: { x: number; y: number; area: number; 
         shadowColor="#000" shadowOpacity={0.08} shadowBlur={4 / scale} shadowOffsetY={1 / scale} />
       <Text text={text} x={-w / 2} y={-fs / 2 + 0.5 / scale} width={w} align="center"
         fontSize={fs} fontStyle="bold" fill="#5b4b3d" />
+    </Group>
+  );
+}
+
+// ── Live length of the wall being drawn (constant on-screen size) ──
+// Uses the same formula as the finished-wall label so the numbers match.
+function WallLengthLabel({ ax, ay, bx, by, scale }: { ax: number; ay: number; bx: number; by: number; scale: number }) {
+  const length = dist(ax, ay, bx, by);
+  const text = Math.max(0, (length - WALL_THICKNESS) / METER).toFixed(2) + ' m';
+  const k = 1 / scale;
+  const fs = 13 * k;
+  const w = (text.length * 7.6 + 16) * k;
+  const h = 22 * k;
+  // Sit beside the midpoint, offset perpendicular to the line so it never covers it
+  const nx = -(by - ay) / length, ny = (bx - ax) / length;
+  const off = 18 * k;
+  const x = (ax + bx) / 2 + nx * off, y = (ay + by) / 2 + ny * off;
+  return (
+    <Group x={x} y={y}>
+      <Rect x={-w / 2} y={-h / 2} width={w} height={h} cornerRadius={h / 2}
+        fill="#1a73e8" shadowColor="#000" shadowOpacity={0.15} shadowBlur={4 * k} shadowOffsetY={1 * k} />
+      <Text text={text} x={-w / 2} y={-fs / 2 + 0.5 * k} width={w} align="center"
+        fontSize={fs} fontStyle="bold" fill="#fff" />
     </Group>
   );
 }
